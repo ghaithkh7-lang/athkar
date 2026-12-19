@@ -35,6 +35,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 main{flex:1;display:flex;flex-direction:column;margin-top:10px;overflow:hidden}
 .card{flex:1;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;transition:opacity .2s,transform .2s}
 .card.out{opacity:0;transform:translateY(8px)}
+.card{touch-action:pan-y;will-change:transform}
 .txt{font:400 clamp(21px,5.6vw,27px)/2 "Amiri",serif;text-align:center;margin:0}
 .q{font-family:"Amiri Quran","Amiri",serif;line-height:2.2}
 .sura{display:block;text-align:center;color:var(--mute);font:600 13px "IBM Plex Sans Arabic",sans-serif;margin:10px 0 0}
@@ -176,7 +177,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const ring = 2 * Math.PI * 52;
 let busy = false;
 
-function render(anim) {
+function render(anim, dir) {
   const k = S.cur, list = L[k], st = S[k];
   document.body.classList.toggle('ev', k === 'e');
   $('tm').setAttribute('aria-pressed', k === 'm');
@@ -194,7 +195,7 @@ function render(anim) {
   const d = list[st.i], c = st.c[st.i] || 0;
   $('pos').textContent = 'الذكر ' + AR(st.i + 1) + ' من ' + AR(list.length);
   mn.innerHTML =
-    '<div class="card' + (anim ? ' out' : '') + '" id="cd"><p class="txt' + (d.q ? ' q' : '') + '">' + d.t + '</p>' +
+    '<div class="card' + (anim && !dir ? ' out' : '') + '" id="cd"' + (dir ? ' style="transition:none;opacity:0;transform:translateX(' + (dir > 0 ? -40 : 40) + 'px)"' : '') + '><p class="txt' + (d.q ? ' q' : '') + '">' + d.t + '</p>' +
     '<div class="info"><b>الفضل:</b> ' + d.f + '<br><b>المصدر:</b> ' + d.s + '</div></div>' +
     '<div class="foot">' +
       '<button class="ic" id="nx" aria-label="الذكر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>' +
@@ -204,14 +205,35 @@ function render(anim) {
     '</div><div class="hint">انقر في أي مكان للعدّ، واسحب يميناً أو يساراً للتنقل</div>';
   $('nx').onclick = e => { e.stopPropagation(); go(-1); };
   $('pv').onclick = e => { e.stopPropagation(); go(1); };
-  if (anim) requestAnimationFrame(() => requestAnimationFrame(() => $('cd').classList.remove('out')));
+  if (anim) requestAnimationFrame(() => requestAnimationFrame(() => {
+    const cd = $('cd'); if (!cd) return;
+    cd.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1), opacity .22s';
+    cd.style.opacity = ''; cd.style.transform = ''; cd.classList.remove('out');
+  }));
 }
 
+// slide the current card out (toward the finger's direction in RTL), then the next one in
+function slideTo(to, dir) {
+  const st = S[S.cur], cd = $('cd');
+  const done = () => { st.i = to; save(); render(true, dir); };
+  if (!cd || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  busy = true;
+  cd.style.transition = 'transform .16s ease-in, opacity .16s';
+  cd.style.transform = 'translateX(' + (dir > 0 ? 70 : -70) + '%)';
+  cd.style.opacity = '0';
+  setTimeout(() => { busy = false; done(); }, 160);
+}
+function snapBack() {
+  const cd = $('cd'); if (!cd) return;
+  cd.style.transition = 'transform .25s cubic-bezier(.2,.8,.3,1), opacity .25s';
+  cd.style.transform = ''; cd.style.opacity = '';
+}
 function go(dir) {
+  if (busy) return;
   const st = S[S.cur], n = L[S.cur].length;
   const to = Math.max(0, Math.min(n, st.i + dir));
-  if (to === st.i) return;
-  st.i = to; save(); render(true);
+  if (to === st.i) return snapBack();
+  slideTo(to, dir);
 }
 
 function tap() {
@@ -233,20 +255,36 @@ function tap() {
       // skip forward to the next unfinished dhikr
       let j = st.i + 1;
       while (j < list.length && (st.c[j] || 0) >= list[j].n) j++;
-      st.i = j; save(); render(true);
-    }, 450);
+      slideTo(j, 1);
+    }, 350);
   }
 }
 
 function reset() { S[S.cur] = {i: 0, c: []}; save(); render(true); }
 
-let sx = 0, sy = 0, sw = 0;
-document.addEventListener('touchstart', e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, {passive: true});
+let sx = 0, sy = 0, sw = 0, drag = 0;
+document.addEventListener('touchstart', e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; drag = 0; }, {passive: true});
+// the card follows the finger a little while dragging sideways
+document.addEventListener('touchmove', e => {
+  if (busy || e.target.closest('header,.sheet')) return;
+  const p = e.touches[0], dx = p.clientX - sx, dy = p.clientY - sy;
+  if (!drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) drag = 1;
+  const cd = $('cd');
+  if (drag && cd) {
+    cd.style.transition = 'none';
+    cd.style.transform = 'translateX(' + dx * 0.6 + 'px)';
+    cd.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 500));
+  }
+}, {passive: true});
 document.addEventListener('touchend', e => {
   if (e.target.closest('header,.sheet')) return;
   const p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { sw = Date.now(); go(dx > 0 ? 1 : -1); }
-  else if (Math.abs(dx) > 10 || Math.abs(dy) > 10) sw = Date.now();
+  else {
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) sw = Date.now();
+    if (drag) snapBack();
+  }
+  drag = 0;
 }, {passive: true});
 document.addEventListener('click', e => {
   if (Date.now() - sw < 350) return;
