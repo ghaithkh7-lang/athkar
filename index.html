@@ -54,6 +54,8 @@ main{flex:1;display:flex;flex-direction:column;margin-top:10px;overflow:hidden}
 .ring small{display:block;font-size:12px;color:var(--mute)}
 .ring.pop{animation:pop .18s}
 @keyframes pop{50%{transform:scale(1.06)}}
+.rc{display:flex;align-items:center;gap:6px;margin:10px auto 0;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer}
+.rc svg{width:16px;height:16px}
 .hint{text-align:center;color:var(--mute);font-size:13px;margin-top:6px}
 .done{text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
 .done h2{font:700 34px/1.3 "Amiri",serif;margin:0}
@@ -212,7 +214,8 @@ function render(anim, keep) {
       '<div class="ring" id="rg"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="fg" cx="60" cy="60" r="52" stroke-dasharray="' + ring + '" stroke-dashoffset="' + ring * (1 - c / d.n) + '"/></svg>' +
         '<div><span><strong id="ct">' + AR(d.n - c) + '</strong><small>' + (d.n > 1 ? 'من ' + AR(d.n) + (d.n <= 10 ? ' مرات' : ' مرة') : 'مرة واحدة') + '</small></span></div></div>' +
       '<button class="ic" id="pv" aria-label="الذكر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>' +
-    '</div><div class="hint">انقر في أي مكان للعدّ، واسحب يميناً أو يساراً للتنقل</div>';
+    '</div><button class="rc" id="rc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>إعادة عدّ هذا الذكر</button>' +
+    '<div class="hint">انقر في أي مكان للعدّ، واسحب يميناً أو يساراً للتنقل</div>';
   }
   if (keep) { $('ft').innerHTML = foot; return; }
   mn.innerHTML = '<div class="stage" id="sg">' + cardHTML(st.i) + '</div><div id="ft">' + foot + '</div>';
@@ -321,6 +324,7 @@ document.addEventListener('touchend', e => {
 }, {passive: true});
 document.addEventListener('click', e => {
   if (e.target.closest('.again')) { e.stopPropagation(); return reset(); }
+  if (e.target.closest('#rc')) { const st = S[S.cur]; st.c[st.i] = 0; save(); return render(false, true); }
   if (e.target.closest('#nx')) return go(-1);
   if (e.target.closest('#pv')) return go(1);
   if (Date.now() - sw < 350) return;
