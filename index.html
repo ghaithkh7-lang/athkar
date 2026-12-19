@@ -34,7 +34,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 main{flex:1;display:flex;flex-direction:column;margin-top:10px;overflow:hidden}
 .stage{flex:1;position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px}
-.card{position:absolute;inset:0;padding:20px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;will-change:transform;transition:opacity .2s}
+.card{position:absolute;inset:0;padding:20px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .2s}
 .card.out{opacity:0}
 .txt{font:400 clamp(21px,5.6vw,27px)/2 "Amiri",serif;text-align:center;margin:0}
 .q{font-family:"Amiri Quran","Amiri",serif;line-height:2.2}
@@ -225,16 +225,15 @@ function ghost(to, dir) {
   if (gh) gh.remove();
   $('sg').insertAdjacentHTML('beforeend', cardHTML(to, true));
   gh = $('sg').lastElementChild; ghDir = dir; gh.dataset.to = to;
-  gh.style.transform = 'translateX(' + (-dir * W()) + 'px)'; gh.style.opacity = '0.2';
+  gh.style.transform = 'translate3d(' + (-dir * W()) + 'px,0,0)'; gh.style.opacity = '1';
   return gh;
 }
 function place(dx, ease) {
   const els = [$('cd'), gh].filter(Boolean);
   els.forEach(e => e.style.transition = ease ? 'transform .3s cubic-bezier(.2,.8,.3,1), opacity .3s' : 'none');
-  // text fades softly as it moves away from the centre
-  const w = W(), fade = x => String(1 - Math.min(1, Math.abs(x) / w) * 0.8);
-  $('cd').style.transform = 'translateX(' + dx + 'px)'; $('cd').style.opacity = fade(dx);
-  if (gh) { const gx = dx - ghDir * w; gh.style.transform = 'translateX(' + gx + 'px)'; gh.style.opacity = fade(gx); }
+  const w = W(), fade = () => '1';
+  $('cd').style.transform = 'translate3d(' + dx + 'px,0,0)'; $('cd').style.opacity = fade(dx);
+  if (gh) { const gx = dx - ghDir * w; gh.style.transform = 'translate3d(' + gx + 'px,0,0)'; gh.style.opacity = fade(gx); }
 }
 function slide(to, dir) {
   if (!$('cd') || !ghost(to, dir)) return snapBack();
@@ -244,7 +243,7 @@ function slide(to, dir) {
   setTimeout(() => {
     busy = false; S[S.cur].i = to; save();
     const old = $('cd'); old.remove();
-    gh.id = 'cd'; gh.style.transition = 'none'; gh.style.transform = ''; gh.style.opacity = ''; gh = null;
+    gh.id = 'cd'; gh.style.transition = 'none'; gh.style.transform = 'translate3d(0,0,0)'; gh.style.opacity = '1'; gh = null;
     render(false, true);
   }, 300);
 }
