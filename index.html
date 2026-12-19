@@ -33,11 +33,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
 .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 main{flex:1;display:flex;flex-direction:column;margin-top:10px;overflow:hidden}
-.card{flex:1;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;transition:opacity .2s,transform .2s}
-.card.out{opacity:0;transform:translateY(8px)}
-.card{touch-action:pan-y;will-change:transform}
-.stage{flex:1;position:relative;overflow:hidden}
-.stage .card{position:absolute;inset:0}
+.stage{flex:1;position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px}
+.card{position:absolute;inset:0;padding:20px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;will-change:transform;transition:opacity .2s}
+.card.out{opacity:0}
 .txt{font:400 clamp(21px,5.6vw,27px)/2 "Amiri",serif;text-align:center;margin:0}
 .q{font-family:"Amiri Quran","Amiri",serif;line-height:2.2}
 .sura{display:block;text-align:center;color:var(--mute);font:600 13px "IBM Plex Sans Arabic",sans-serif;margin:10px 0 0}
@@ -182,15 +180,15 @@ let busy = false;
 function cardHTML(i, ghost) {
   const k = S.cur, list = L[k], id = ghost ? '' : ' id="cd"';
   if (i >= list.length)
-    return '<div class="card done"' + id + '><h2>تقبّل الله منك</h2><p>أتممت ' + (k === 'm' ? 'أذكار الصباح' : 'أذكار المساء') + '</p>' + (ghost ? '' : '<button id="again">ابدأ من جديد</button>') + '</div>';
+    return '<div class="card done"' + id + '><h2>تقبّل الله منك</h2><p>أتممت ' + (k === 'm' ? 'أذكار الصباح' : 'أذكار المساء') + '</p>' + '<button class="again">ابدأ من جديد</button>' + '</div>';
   const d = list[i];
   return '<div class="card"' + id + '><p class="txt' + (d.q ? ' q' : '') + '">' + d.t + '</p>' +
     '<div class="info"><b>الفضل:</b> ' + d.f + '<br><b>المصدر:</b> ' + d.s + '</div></div>';
 }
 
-function render(anim) {
+function render(anim, keep) {
   const k = S.cur, list = L[k], st = S[k];
-  gh = null;
+  if (!keep) gh = null;
   document.body.classList.toggle('ev', k === 'e');
   $('tm').setAttribute('aria-pressed', k === 'm');
   $('te').setAttribute('aria-pressed', k === 'e');
@@ -209,12 +207,8 @@ function render(anim) {
       '<button class="ic" id="pv" aria-label="الذكر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>' +
     '</div><div class="hint">انقر في أي مكان للعدّ، واسحب يميناً أو يساراً للتنقل</div>';
   }
-  mn.innerHTML = '<div class="stage" id="sg">' + cardHTML(st.i) + '</div>' + foot;
-  if (end) $('again').onclick = e => { e.stopPropagation(); reset(); };
-  else {
-    $('nx').onclick = e => { e.stopPropagation(); go(-1); };
-    $('pv').onclick = e => { e.stopPropagation(); go(1); };
-  }
+  if (keep) { $('ft').innerHTML = foot; return; }
+  mn.innerHTML = '<div class="stage" id="sg">' + cardHTML(st.i) + '</div><div id="ft">' + foot + '</div>';
   if (anim) {
     const cd = $('cd'); cd.classList.add('out');
     requestAnimationFrame(() => requestAnimationFrame(() => cd.classList.remove('out')));
@@ -224,28 +218,35 @@ function render(anim) {
 // Carousel: the neighbour card ("ghost") sits right beside the current one and both move together.
 // In RTL the next dhikr waits on the left, so a swipe to the right brings it in.
 let gh = null, ghDir = 0;
-const W = () => $('sg').clientWidth + 16;
+const W = () => $('sg').clientWidth;
 function ghost(to, dir) {
   if (to < 0 || to > L[S.cur].length) return null;
   if (gh && ghDir === dir) return gh;
   if (gh) gh.remove();
   $('sg').insertAdjacentHTML('beforeend', cardHTML(to, true));
   gh = $('sg').lastElementChild; ghDir = dir; gh.dataset.to = to;
-  gh.style.transform = 'translateX(' + (-dir * W()) + 'px)';
+  gh.style.transform = 'translateX(' + (-dir * W()) + 'px)'; gh.style.opacity = '0.2';
   return gh;
 }
 function place(dx, ease) {
   const els = [$('cd'), gh].filter(Boolean);
-  els.forEach(e => e.style.transition = ease ? 'transform .3s cubic-bezier(.2,.8,.3,1)' : 'none');
-  $('cd').style.transform = 'translateX(' + dx + 'px)';
-  if (gh) gh.style.transform = 'translateX(' + (dx - ghDir * W()) + 'px)';
+  els.forEach(e => e.style.transition = ease ? 'transform .3s cubic-bezier(.2,.8,.3,1), opacity .3s' : 'none');
+  // text fades softly as it moves away from the centre
+  const w = W(), fade = x => String(1 - Math.min(1, Math.abs(x) / w) * 0.8);
+  $('cd').style.transform = 'translateX(' + dx + 'px)'; $('cd').style.opacity = fade(dx);
+  if (gh) { const gx = dx - ghDir * w; gh.style.transform = 'translateX(' + gx + 'px)'; gh.style.opacity = fade(gx); }
 }
 function slide(to, dir) {
   if (!$('cd') || !ghost(to, dir)) return snapBack();
   busy = true;
   void gh.offsetWidth;
   place(dir * W(), true);
-  setTimeout(() => { busy = false; S[S.cur].i = to; save(); render(false); }, 300);
+  setTimeout(() => {
+    busy = false; S[S.cur].i = to; save();
+    const old = $('cd'); old.remove();
+    gh.id = 'cd'; gh.style.transition = 'none'; gh.style.transform = ''; gh.style.opacity = ''; gh = null;
+    render(false, true);
+  }, 300);
 }
 function snapBack() {
   if (!$('cd')) return;
@@ -310,6 +311,9 @@ document.addEventListener('touchend', e => {
   drag = 0;
 }, {passive: true});
 document.addEventListener('click', e => {
+  if (e.target.closest('.again')) { e.stopPropagation(); return reset(); }
+  if (e.target.closest('#nx')) return go(-1);
+  if (e.target.closest('#pv')) return go(1);
   if (Date.now() - sw < 350) return;
   if (e.target.closest('header,.sheet,button')) return;
   tap();
