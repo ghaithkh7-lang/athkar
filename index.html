@@ -33,8 +33,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
 .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 main{flex:1;display:flex;flex-direction:column;margin-top:10px;overflow:hidden}
-.stage{flex:1;position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px}
-.card{position:absolute;inset:0;padding:20px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .2s}
+.stage{flex:1;position:relative;overflow:hidden;overscroll-behavior:none;background:var(--card);border:1px solid var(--line);border-radius:22px}
+.card{position:absolute;inset:0;padding:20px 18px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .2s}
 .card.out{opacity:0}
 .txt{font:400 clamp(21px,5.6vw,27px)/2 "Amiri",serif;text-align:center;margin:0}
 .q{font-family:"Amiri Quran","Amiri",serif;line-height:2.2}
@@ -294,11 +294,12 @@ document.addEventListener('touchmove', e => {
   const p = e.touches[0], dx = p.clientX - sx, dy = p.clientY - sy;
   if (!drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) drag = 1;
   if (!drag || !dx) return;
+  if (e.cancelable) e.preventDefault();
   const dir = dx > 0 ? 1 : -1, st = S[S.cur];
   const g = ghost(st.i + dir, dir);
   if (!g && gh) { gh.remove(); gh = null; }
   place(g ? dx : dx * 0.3);
-}, {passive: true});
+}, {passive: false});
 document.addEventListener('touchend', e => {
   if (e.target.closest('header,.sheet')) return;
   const p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
