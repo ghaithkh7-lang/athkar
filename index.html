@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e9f1f2;--ink:#0f2f38;--mute:#4f6b72;--card:#ffffff;--line:#cfdfe2;--acc:#d9891f;--accs:#fbe9cc}
-body.ev{--bg:#11162b;--ink:#eef0f8;--mute:#a7adc6;--card:#1b2140;--line:#2d3560;--acc:#e8c065;--accs:#2f2a1e}
+:root{--bg:#e9f1f2;--ink:#0f2f38;--mute:#4f6b72;--card:#ffffff;--line:#cfdfe2;--acc:#d9891f;--accs:#fbe9cc;--blu:#6fb3ea;--blus:#dcecf9}
+body.ev{--bg:#11162b;--ink:#eef0f8;--mute:#a7adc6;--card:#1b2140;--line:#2d3560;--acc:#e8c065;--accs:#2f2a1e;--blu:#8cc4f2;--blus:#24345c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .4s}
@@ -30,8 +30,10 @@ header{display:flex;align-items:center;gap:8px}
 .ic svg{width:20px;height:20px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .bar{height:6px;background:var(--line);border-radius:3px;margin:12px 0 4px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
-.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.bar i{display:block;height:100%;background:var(--blu);border-radius:3px;transition:width .3s}
+.meta{display:flex;justify-content:space-between;color:var(--ink);font-size:13px;margin-top:6px}
+.meta span{background:var(--blus);padding:2px 12px;border-radius:999px;font-weight:600}
+.meta span:empty{visibility:hidden}
 main{flex:1;display:flex;flex-direction:column;margin-top:10px;overflow:hidden}
 .stage{flex:1;position:relative;overflow:hidden;overscroll-behavior:none;background:var(--card);border:1px solid var(--line);border-radius:22px}
 .card{position:absolute;inset:0;padding:20px 18px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .2s}
