@@ -186,6 +186,13 @@ function cardHTML(i, ghost) {
     '<div class="info"><b>الفضل:</b> ' + d.f + '<br><b>المصدر:</b> ' + d.s + '</div></div>';
 }
 
+// each dhikr is an equal share of the bar, filled gradually with each tap
+function bar() {
+  const list = L[S.cur], st = S[S.cur];
+  const p = list.reduce((a, d, j) => a + Math.min(1, (st.c[j] || 0) / d.n), 0) / list.length;
+  $('pb').style.width = (p * 100) + '%';
+}
+
 function render(anim, keep) {
   const k = S.cur, list = L[k], st = S[k];
   if (!keep) gh = null;
@@ -193,7 +200,7 @@ function render(anim, keep) {
   $('tm').setAttribute('aria-pressed', k === 'm');
   $('te').setAttribute('aria-pressed', k === 'e');
   const done = list.filter((d, j) => (st.c[j] || 0) >= d.n).length;
-  $('pb').style.width = (done / list.length * 100) + '%';
+  bar();
   $('left').textContent = 'أُنجز ' + AR(done) + ' من ' + AR(list.length);
   const mn = $('mn'), end = st.i >= list.length;
   $('pos').textContent = end ? '' : 'الذكر ' + AR(st.i + 1) + ' من ' + AR(list.length);
@@ -269,6 +276,7 @@ function tap() {
   if (c >= d.n) { go(1); return; }
   st.c[st.i] = ++c; save();
   $('ct').textContent = AR(d.n - c);
+  bar();
   $('fg').style.strokeDashoffset = ring * (1 - c / d.n);
   const rg = $('rg'); rg.classList.remove('pop'); void rg.offsetWidth; rg.classList.add('pop');
   // vibrate only for the 100-count tasbeeh
