@@ -271,7 +271,8 @@ function tap() {
   $('ct').textContent = AR(d.n - c);
   $('fg').style.strokeDashoffset = ring * (1 - c / d.n);
   const rg = $('rg'); rg.classList.remove('pop'); void rg.offsetWidth; rg.classList.add('pop');
-  try { navigator.vibrate && navigator.vibrate(c >= d.n ? [30, 40, 30] : 15); } catch (e) {}
+  // vibrate only for the 100-count tasbeeh
+  if (d.n >= 100) try { navigator.vibrate && navigator.vibrate(c >= d.n ? [30, 40, 30] : 15); } catch (e) {}
   if (c >= d.n) {
     busy = true;
     setTimeout(() => {
